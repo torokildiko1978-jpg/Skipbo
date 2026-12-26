@@ -39,3 +39,8 @@ Teszteléshez a második játékost privát ablakban nyisd meg.
 - iPhone: Safari > Megosztás > Hozzáadás a Főképernyőhöz.
 - Android: Chrome menü > Alkalmazás telepítése.
 A telepített iPhone-alkalmazás külön tárhelyet használ: meccs közben ne válts Safariról, a meghívólink Safariban nyílik meg, az appban a kódot írd be.
+
+## Fiókok (PostgreSQL)
+Állítsd be a `DATABASE_URL` környezeti változót (Renderen az adatbázis Internal URL-je). A migrációk induláskor lefutnak.
+Biztonsági mentés: `pg_dump "$EXTERNAL_DATABASE_URL" -Fc -f mentes.dump`, visszaállítás: `pg_restore -d "$UJ_URL" mentes.dump`.
+Teszt: `npm install && npm test`

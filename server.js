@@ -1,11 +1,19 @@
 const express = require('express'), http = require('http'), path = require('path'), crypto = require('crypto');
 const { Server } = require('socket.io');
 const G = require('./game');
+const accounts = require('./accounts');
 const app = express(), server = http.createServer(app), io = new Server(server, { maxHttpBufferSize: 1e4 });
 const VER = crypto.createHash('sha1').update(require('fs').readFileSync(path.join(__dirname, 'index.html'))).digest('hex');
 for (const f of ['', 'index.html', 'manifest.webmanifest', 'sw.js', 'icon-180.png', 'icon-192.png', 'icon-512.png'])
   app.get('/' + f, (req, res) => res.sendFile(path.join(__dirname, f || 'index.html'), { headers: { 'Cache-Control': 'no-cache' } }));
 const rooms = new Map();
+// Fiókok csak adatbázissal; nélküle a játék a régi módon fut
+if (process.env.DATABASE_URL) {
+  app.set('trust proxy', 1);
+  const db = accounts.connect(process.env.DATABASE_URL);
+  app.use('/api', accounts.router(db));
+  accounts.migrate(db).catch(e => { console.error('Migrációs hiba:', e); process.exit(1); });
+}
 const clean = (s, n) => String(s ?? '').trim().slice(0, n);
 const color = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#e8b84b';
 const bot = r => ({ id: crypto.randomUUID(), name: 'Robi ' + (r.players.filter(p => p.bot).length + 1), color: '#8fa3b8', bot: true, on: true });

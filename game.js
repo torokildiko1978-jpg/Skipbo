@@ -3,6 +3,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.r
 const need = pile => pile.length + 1;
 const fits = (c, pile) => c === 0 || c === need(pile);
 
+const idx = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
 function deal(n) {
   const deck = [];
   for (let v = 1; v <= 12; v++) for (let k = 0; k < 12; k++) deck.push(v);
@@ -22,7 +23,7 @@ function refill(g) {
 function play(g, from, i, to) {
   const s = g.seats[g.turn], pile = g.build[to];
   const src = from === 'hand' ? s.hand : from === 'stock' ? s.stock : from === 'discard' ? s.discards[i] : null;
-  if (!pile || !src) return false;
+  if (!idx(to, g.build.length) || !src) return false;
   const at = from === 'hand' ? i : src.length - 1;
   if (!Number.isInteger(at) || at < 0 || at >= src.length || !fits(src[at], pile)) return false;
   pile.push(src.splice(at, 1)[0]);
@@ -33,7 +34,7 @@ function play(g, from, i, to) {
 }
 function discard(g, i, to) {
   const s = g.seats[g.turn], d = s.discards[to];
-  if (!d) return false;
+  if (!idx(to, 4)) return false;
   if (s.hand.length) {
     if (!Number.isInteger(i) || i < 0 || i >= s.hand.length) return false;
     d.push(s.hand.splice(i, 1)[0]);
