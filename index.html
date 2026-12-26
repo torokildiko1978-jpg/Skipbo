@@ -87,7 +87,7 @@ function draw(){if(drag?.ghost)return;const s=S,g=s.game,host=s.me===s.host;docu
  <div class="row">${g.build.map((b,i)=>`<div data-z="b${i}">${card(b.top===undefined?undefined:b.n,'','b'+i,b.top===0?'★':'')}<small class="goal">jön: ${b.n+1}</small></div>`).join('')}</div><p>Építés 1–12, húzópakli: ${g.deck}</p></div>
  <div class="p mine ${mine?'turn':''}">${who(s.players[s.me])}<div class="row"><div class="target"><b class="goal">🎯 ${m.stock}</b>${card(m.top,'data-s="stock:0"','me')}</div>
  ${m.discards.map((d,i)=>`<div data-z="d${i}"><small>⤓ ${d.length}</small>${card(d.at(-1),d.length?`data-s="discard:${i}"`:'')}</div>`).join('')}</div></div>
- <div class="row hand">${g.hand.map((v,i)=>card(v,`data-s="hand:${i}"`,'h'+i)).join('')}</div>`}
+ ${mine&&extra&&!g.extraUsed&&g.hand.length===5?`<button data-do="extraHand">✋ Plusz kéz (${extra})</button>`:''}<div class="row hand">${g.hand.map((v,i)=>card(v,`data-s="hand:${i}"`,'h'+i)).join('')}</div>`}
 $('list').onclick=e=>{const b=e.target.closest('[data-join]');if(b)join(b.dataset.join)};
 const canMove=()=>S?.game&&S.game.turn===S.me&&S.game.winner===null;
 const parse=v=>{const[from,i]=v.split(':');return{from,i:+i}};
@@ -112,8 +112,9 @@ document.addEventListener('touchend',()=>ac?.resume());
 async function api(url,body){const r=await fetch('/api'+url,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+get('sess')},body:body&&JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error),{status:r.status});return d}
 const signIn=d=>{put('sess',d.token);io_.emit('auth',{session:d.token})};
 async function loadShop(){let d;try{d=await api('/shop')}catch(e){if(e.status!==401)return;try{signIn(await api('/guest',{}))}catch{return}d=await api('/shop')}showShop(d)}
-function showShop(d){$('shopBtn').hidden=false;$('shopBtn').textContent=`🪙 ${d.coins} · Bolt és fiók`;
- $('shop').innerHTML=`<b>${d.username?esc(d.username):'Vendég'} · 🏆 ${d.wins} győzelem, ${d.losses} vereség</b>`+d.items.map(i=>`<div class="row" style="width:100%;justify-content:space-between;align-items:center"><span>${i.name} (van: ${i.owned})</span><button data-buy="${i.key}" ${d.coins<i.price?'disabled style="opacity:.5"':''}>${i.price} 🪙</button></div>`).join('')+'<small style="width:100%">A képességek még nem használhatók meccs közben.</small>'+(d.username?'<button data-acc="logout">Kijelentkezés</button>':'<button data-acc="register">Regisztráció</button><button data-acc="login">Belépés</button><button data-acc="recover">Elfelejtett jelszó</button>')}
+let extra=0;
+function showShop(d){extra=d.items.find(i=>i.key==='extraHand')?.owned||0;if(S?.game)draw();$('shopBtn').hidden=false;$('shopBtn').textContent=`🪙 ${d.coins} · Bolt és fiók`;
+ $('shop').innerHTML=`<b>${d.username?esc(d.username):'Vendég'} · 🏆 ${d.wins} győzelem, ${d.losses} vereség</b>`+d.items.map(i=>`<div class="row" style="width:100%;justify-content:space-between;align-items:center"><span>${i.name} (van: ${i.owned})</span><button data-buy="${i.key}" ${d.coins<i.price?'disabled style="opacity:.5"':''}>${i.price} 🪙</button></div>`).join('')+'<small style="width:100%">Meccs közben egyelőre csak a Plusz kéz használható.</small>'+(d.username?'<button data-acc="logout">Kijelentkezés</button>':'<button data-acc="register">Regisztráció</button><button data-acc="login">Belépés</button><button data-acc="recover">Elfelejtett jelszó</button>')}
 $('shopBtn').onclick=()=>{$('shop').hidden=!$('shop').hidden;loadShop()};
 $('shop').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const{buy,acc}=b.dataset;
  try{if(buy){if(!confirm('Megveszed?'))return;b.disabled=true;showShop(await api('/shop/buy',{item:buy,orderId:Date.now()+'-'+Math.random().toString(36).slice(2)}))}
@@ -122,6 +123,8 @@ $('shop').onclick=async e=>{const b=e.target.closest('button');if(!b)return;cons
   if(acc==='login'&&!confirm('A mostani vendég egyenlege nem kerül át. Folytatod?'))return;
   const d=await api('/'+acc,{username,password,recoveryCode});if(d.token)signIn(d);if(d.recoveryCode)prompt('Mentsd el most! Ezt a kódot nem mutatjuk újra.',d.recoveryCode);await loadShop()}}
  catch(x){alert(x.message);loadShop()}};
+io_.on('inv',()=>loadShop());
+io_.on('ability',t=>{const b=$('banner');b.textContent=t;b.className='';b.offsetWidth;b.className='go';beep(990,.3)});
 io_.on('coins',n=>{const b=$('banner');b.textContent='+'+n+' 🪙';b.className='';b.offsetWidth;b.className='go';loadShop()});
 loadShop().catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js');

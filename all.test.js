@@ -59,4 +59,18 @@ test('bolt: jutalom csak egyszer, vásárlás nem mehet mínuszba', async () => 
   const st = await S.state(db, id);
   assert.equal(st.coins, 0);
   assert.equal(st.items[0].owned, 1);
+  assert.equal(await S.change(db, id, 'double', -1), true);
+  assert.equal(await S.change(db, id, 'double', -1), false);
+  for (let i = 2; i <= 5; i++) await S.award(db, 'm' + i, players, 0);
+  assert.equal((await S.state(db, id)).coins, 4 * S.cfg.win + S.cfg.streakBonus);
+});
+test('plusz kéz: 6. lap, körönként egyszer', () => {
+  const g = G.deal(2); G.refill(g);
+  assert.equal(G.extraHand(g), true);
+  assert.equal(g.seats[g.turn].hand.length, 6);
+  assert.equal(G.extraHand(g), false);
+  const me = g.turn;
+  G.discard(g, 0, 0);
+  assert.equal(g.seats[me].hand.length, 5);
+  assert.equal(g.extraUsed, false);
 });

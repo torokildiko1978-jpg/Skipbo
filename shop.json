@@ -1,3 +1,3 @@
-{ "win": 100, "loss": 20, "daily": 50, "botGames": true,
+{ "win": 100, "loss": 15, "daily": 25, "streakEvery": 5, "streakBonus": 100, "botGames": true,
   "items": { "double": { "name": "Dupla lépés", "price": 1000 }, "reshuffle": { "name": "Keverés", "price": 1000 },
     "remove": { "name": "Elvétel", "price": 1200 }, "extraHand": { "name": "Plusz kéz", "price": 1200 } } }

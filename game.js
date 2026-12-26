@@ -20,6 +20,17 @@ function refill(g) {
     h.push(g.deck.pop());
   }
 }
+// Plusz kéz: körönként egyszer, teli (5 lapos) kézhez jön egy hatodik
+function canExtra(g) {
+  return g.winner === null && !g.extraUsed && g.seats[g.turn].hand.length === 5 && g.deck.length + g.done.length > 0;
+}
+function extraHand(g) {
+  if (!canExtra(g)) return false;
+  if (!g.deck.length) g.deck = shuffle(g.done.splice(0));
+  g.seats[g.turn].hand.push(g.deck.pop());
+  g.extraUsed = true;
+  return true;
+}
 function play(g, from, i, to) {
   const s = g.seats[g.turn], pile = g.build[to];
   const src = from === 'hand' ? s.hand : from === 'stock' ? s.stock : from === 'discard' ? s.discards[i] : null;
@@ -40,6 +51,8 @@ function discard(g, i, to) {
     d.push(s.hand.splice(i, 1)[0]);
   }
   g.turn = (g.turn + 1) % g.seats.length;
+  g.extraUsed = false;
+  g.turnNo = (g.turnNo || 0) + 1;
   refill(g);
   return true;
 }
@@ -58,4 +71,4 @@ function botStep(g) {
   if (to < 0) to = s.discards.reduce((best, d, k) => d.length < s.discards[best].length ? k : best, 0);
   return discard(g, i, to);
 }
-module.exports = { deal, refill, play, discard, botStep };
+module.exports = { canExtra, extraHand, deal, refill, play, discard, botStep };

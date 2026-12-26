@@ -30,7 +30,7 @@ function send(r) {
       code: r.code, me, host: r.players.findIndex(x => x.id === r.host), public: r.public,
       left: r.deadline && g && g.winner === null ? Math.max(0, r.deadline - Date.now()) : null,
       players: r.players.map(x => ({ name: x.name, color: x.color, bot: x.bot, on: x.on, wins: x.wins || 0 })),
-      game: g && { turn: g.turn, winner: g.winner, deck: g.deck.length, build: g.build.map(b => ({ n: b.length, top: b.at(-1) })),
+      game: g && { extraUsed: !!g.extraUsed, turn: g.turn, winner: g.winner, deck: g.deck.length, build: g.build.map(b => ({ n: b.length, top: b.at(-1) })),
         hand: g.seats[me].hand,
         seats: g.seats.map(s => ({ stock: s.stock.length, top: s.stock.at(-1), hand: s.hand.length, discards: s.discards })) }
     });
@@ -136,6 +136,19 @@ io.on('connection', s => {
   };
   on('play', move((g, d) => G.play(g, d.from, d.i, d.to)));
   on('discard', move((g, d) => G.discard(g, d.i, d.to)));
+  on('extraHand', () => {
+    const { r, i, p } = mine(), g = r?.game;
+    if (!db || !g || g.turn !== i || !p.acc || p.busy || !G.canExtra(g)) return;
+    p.busy = true;
+    const turnNo = g.turnNo, acc = p.acc;
+    shop.change(db, acc, 'extraHand', -1).then(async ok => {
+      if (!ok) return;
+      if (r.game !== g || g.turnNo !== turnNo || !G.extraHand(g)) return shop.change(db, acc, 'extraHand', 1);
+      r.players.forEach(x => x.sid && io.to(x.sid).emit('ability', p.name + ': Plusz kéz!'));
+      s.emit('inv');
+      tick(r);
+    }).catch(console.error).finally(() => p.busy = false);
+  });
   on('chat', d => {
     const { r, p } = mine(), text = clean(d.text, 200);
     if (!r || !text || Date.now() - (p.said || 0) < 500) return;
